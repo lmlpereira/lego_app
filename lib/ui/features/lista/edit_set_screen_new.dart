@@ -119,6 +119,13 @@ class _EditSetScreenStateNew extends ConsumerState<EditSetScreenNew> {
           appBar: AppBar(
             title: Text(_aEditar ? t.setEditTitle : t.setNewTitle),
             actions: [
+              if (_aEditar)
+                IconButton(
+                  tooltip: t.mysetsScreenDialogDeleteTitle,
+                  icon: const Icon(Icons.delete_outline),
+                  color: Theme.of(context).colorScheme.error,
+                  onPressed: _aGuardar ? null : _confirmarEApagar,
+                ),
               IconButton(
                 tooltip: t.apiKeyDialogTitle,
                 icon: const Icon(Icons.settings_outlined),
@@ -290,10 +297,52 @@ class _EditSetScreenStateNew extends ConsumerState<EditSetScreenNew> {
                       : const Icon(Icons.save),
                   label: Text(_aEditar ? t.setbtnEditar : t.setbtnGuardar),
                 ),
+                if (_aEditar) ...[
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    onPressed: _aGuardar ? null : _confirmarEApagar,
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Theme.of(context).colorScheme.error,
+                      side: BorderSide(color: Theme.of(context).colorScheme.error),
+                    ),
+                    icon: const Icon(Icons.delete_outline),
+                    label: Text(t.commonDelete),
+                  ),
+                ],
               ],
             ),
           ),
         ));
+  }
+
+  Future<void> _confirmarEApagar() async {
+    final s = widget.set;
+    if (s == null) return;
+    final t = AppLocalizations.of(context)!;
+
+    final confirmado = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(t.mysetsScreenDialogDeleteTitle),
+        content: Text(t.mysetsScreenDialogDeleteContent(s.descricao, s.numeroSet)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(t.commonCancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: FilledButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.error),
+            child: Text(t.commonDelete),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmado == true && mounted) {
+      await ref.read(setsRepositoryProvider).delete(s.id!);
+      if (mounted) Navigator.of(context).pop();
+    }
   }
 
   /// Constrói os dois cards com as diferenças calculadas
