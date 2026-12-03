@@ -1,7 +1,7 @@
 name: lego_app
 description: App de gestão de coleção Lego (stock, compras, vendas, dashboard).
 publish_to: 'none'
-version: 2.6.0+35
+version: 2.8.0+40
 
 environment:
   sdk: '>=3.3.0 <4.0.0'

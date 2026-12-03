@@ -128,10 +128,22 @@ class _SetsFilteredListScreenState extends ConsumerState<SetsFilteredListScreen>
                   separatorBuilder: (_, __) => const Divider(height: 1),
                   itemBuilder: (context, i) {
                     final set = sets[i];
-                    return _LinhaSet(
-                      set: set,
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => EditSetScreenNew(set: set)),
+                    return Dismissible(
+                      key: ValueKey(set.id),
+                      direction: DismissDirection.endToStart,
+                      background: Container(
+                        color: Theme.of(context).colorScheme.errorContainer,
+                        alignment: Alignment.centerRight,
+                        padding: const EdgeInsets.symmetric(horizontal: 20),
+                        child: Icon(Icons.delete, color: Theme.of(context).colorScheme.onErrorContainer),
+                      ),
+                      confirmDismiss: (_) => _confirmarApagar(context, set),
+                      onDismissed: (_) => ref.read(setsRepositoryProvider).delete(set.id!),
+                      child: _LinhaSet(
+                        set: set,
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute(builder: (_) => EditSetScreenNew(set: set)),
+                        ),
                       ),
                     );
                   },
@@ -142,6 +154,27 @@ class _SetsFilteredListScreenState extends ConsumerState<SetsFilteredListScreen>
         },
       ),
     );
+  }
+
+  Future<bool> _confirmarApagar(BuildContext context, LegoSet set) async {
+    final t = AppLocalizations.of(context)!;
+
+    final confirmado = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(t.mysetsScreenDialogDeleteTitle),
+        content: Text(t.mysetsScreenDialogDeleteContent(set.descricao, set.numeroSet)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(t.commonCancel)),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: FilledButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.error),
+            child: Text(t.commonDelete),
+          ),
+        ],
+      ),
+    );
+    return confirmado ?? false;
   }
 }
 
