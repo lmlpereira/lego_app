@@ -4,6 +4,7 @@ import 'package:lego_app/ui/features/utils/lego_set_card.dart';
 
 import '../../../data/providers.dart';
 import '../../../data/repositories/sets_repository.dart';
+import '../../../data/sync_providers.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import 'edit_set_screen_new.dart';
 
@@ -138,7 +139,11 @@ class _SetsListScreenStateNew extends ConsumerState<SetsListScreenNew> {
                     child: Icon(Icons.delete, color: Theme.of(context).colorScheme.onErrorContainer),
                   ),
                   confirmDismiss: (_) => _confirmarApagar(context, set),
-                  onDismissed: (_) => ref.read(setsRepositoryProvider).delete(set.id!),
+                  onDismissed: (_) async {
+                    final sync = ref.read(syncControllerProvider.notifier);
+                    await ref.read(setsRepositoryProvider).delete(set.id!);
+                    sync.sincronizarLoja();
+                  },
                   child:LegoSetCard(
                 legoSet: set,
                 onTap: ()  {

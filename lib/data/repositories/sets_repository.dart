@@ -19,6 +19,13 @@ class LegoSet {
   final String? imagemUrl; // preenchido automaticamente a partir do Brickset
   final int? pecas; // número de peças, também vindo do Brickset
 
+  // ---- Loja Bricks4You ----
+  final bool paraVenda;
+  final double? precoVenda; // preço pedido na loja (≠ valorVenda, o preço a que foi vendido)
+  final String? estadoLoja; // ver kEstadosLoja
+  final String? idade; // "9+", "18+"
+  final String? descricaoLoja;
+
   // ---- Campos de sincronização com o Firestore ----
   // Não precisas de os preencher ao criar/editar um set no formulário —
   // o DriftSetsRepository trata deles sozinho (gera uuid, marca
@@ -45,6 +52,11 @@ class LegoSet {
     this.notas,
     this.imagemUrl,
     this.pecas,
+    this.paraVenda = false,
+    this.precoVenda,
+    this.estadoLoja,
+    this.idade,
+    this.descricaoLoja,
     this.uuid,
     this.updatedAt,
     this.syncedAt,
@@ -64,30 +76,65 @@ class LegoSet {
     return ((valorVenda! - valorComprado) / valorComprado) * 100;
   }
 
+  /// Cópia com alguns campos substituídos. Um argumento omitido (ou null)
+  /// mantém o valor atual — não serve para limpar um campo opcional.
+  LegoSet copyWith({
+    int? id,
+    int? numeroSet,
+    String? tema,
+    String? descricao,
+    int? ano,
+    double? valorSet,
+    double? valorComprado,
+    DateTime? dataCompra,
+    int? quantidade,
+    bool? vendido,
+    double? valorVenda,
+    DateTime? dataVenda,
+    String? notas,
+    String? imagemUrl,
+    int? pecas,
+    bool? paraVenda,
+    double? precoVenda,
+    String? estadoLoja,
+    String? idade,
+    String? descricaoLoja,
+    String? uuid,
+    DateTime? updatedAt,
+    DateTime? syncedAt,
+    bool? deletado,
+    String? ownerUid,
+  }) => LegoSet(
+    id: id ?? this.id,
+    numeroSet: numeroSet ?? this.numeroSet,
+    tema: tema ?? this.tema,
+    descricao: descricao ?? this.descricao,
+    ano: ano ?? this.ano,
+    valorSet: valorSet ?? this.valorSet,
+    valorComprado: valorComprado ?? this.valorComprado,
+    dataCompra: dataCompra ?? this.dataCompra,
+    quantidade: quantidade ?? this.quantidade,
+    vendido: vendido ?? this.vendido,
+    valorVenda: valorVenda ?? this.valorVenda,
+    dataVenda: dataVenda ?? this.dataVenda,
+    notas: notas ?? this.notas,
+    imagemUrl: imagemUrl ?? this.imagemUrl,
+    pecas: pecas ?? this.pecas,
+    paraVenda: paraVenda ?? this.paraVenda,
+    precoVenda: precoVenda ?? this.precoVenda,
+    estadoLoja: estadoLoja ?? this.estadoLoja,
+    idade: idade ?? this.idade,
+    descricaoLoja: descricaoLoja ?? this.descricaoLoja,
+    uuid: uuid ?? this.uuid,
+    updatedAt: updatedAt ?? this.updatedAt,
+    syncedAt: syncedAt ?? this.syncedAt,
+    deletado: deletado ?? this.deletado,
+    ownerUid: ownerUid ?? this.ownerUid,
+  );
+
   /// Cópia com o [id] substituído — usado quando descobrimos que um set
   /// vindo de fora (ex: import) corresponde a um registo já existente.
-  LegoSet withId(int novoId) => LegoSet(
-    id: novoId,
-    numeroSet: numeroSet,
-    tema: tema,
-    descricao: descricao,
-    ano: ano,
-    valorSet: valorSet,
-    valorComprado: valorComprado,
-    dataCompra: dataCompra,
-    quantidade: quantidade,
-    vendido: vendido,
-    valorVenda: valorVenda,
-    dataVenda: dataVenda,
-    notas: notas,
-    imagemUrl: imagemUrl,
-    pecas: pecas,
-    uuid: uuid,
-    updatedAt: updatedAt,
-    syncedAt: syncedAt,
-    deletado: deletado,
-    ownerUid: ownerUid,
-  );
+  LegoSet withId(int novoId) => copyWith(id: novoId);
 }
 
 /// Contrato que a UI e os providers usam. Hoje tem uma única implementação
@@ -100,6 +147,16 @@ abstract class SetsRepository {
   Future<int> add(LegoSet set);
   Future<void> update(LegoSet set);
   Future<void> delete(int id);
+
+  // ---- Loja Bricks4You ----
+  /// Regista a venda de UMA unidade do set [id]. Se houver mais unidades,
+  /// baixa a quantidade e cria uma linha nova, já vendida, para esta; se
+  /// for a última, marca a própria linha como vendida.
+  Future<void> venderUmaUnidade(int id, {required double valorVenda, required DateTime dataVenda});
+
+  /// Marca todos os sets à venda para serem publicados de novo no próximo
+  /// sync. Devolve quantos foram marcados.
+  Future<int> republicarNaLoja();
 
   // ---- Temas ----
   Stream<List<String>> watchTemas();

@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../config/loja_config.dart';
 import 'repositories/auth_repository.dart';
 import 'repositories/firebase_auth_repository.dart';
 
@@ -14,4 +15,9 @@ final authRepositoryProvider = Provider<AuthRepository>((ref) {
 /// mostrar.
 final utilizadorAtualProvider = StreamProvider<AppUser?>((ref) {
   return ref.watch(authRepositoryProvider).watchUser();
+});
+
+/// True só para a conta que publica na loja Bricks4You.
+final donoDaLojaProvider = Provider<bool>((ref) {
+  return ref.watch(utilizadorAtualProvider).value?.uid == kLojaOwnerUid;
 });

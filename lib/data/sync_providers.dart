@@ -38,6 +38,7 @@ final pendenteSyncProvider = StreamProvider<int>((ref) {
 /// - Login novo (ou app reaberta já com sessão) -> sincroniza logo.
 /// - Rede volta a ficar disponível -> sincroniza (só há algo a fazer
 ///   quando há alterações pendentes ou o Firestore tem coisas novas).
+/// - O dono da loja Bricks4You altera um set -> [sincronizarLoja].
 /// - Botão "Sincronizar agora" -> chama [sincronizarAgora] diretamente.
 ///
 /// É criado uma única vez (ver AuthGate, que faz `ref.watch` disto logo
@@ -51,6 +52,7 @@ class SyncController extends StateNotifier<SyncState> {
   ProviderSubscription<AsyncValue<AppUser?>>? _authListener;
   StreamSubscription<List<ConnectivityResult>>? _conectividadeSub;
   bool _aSincronizar = false;
+  bool _repetir = false;
 
   SyncController(this.ref) : super(const SyncState()) {
     _authListener = ref.listen<AsyncValue<AppUser?>>(utilizadorAtualProvider, (anterior, atual) {
@@ -98,6 +100,28 @@ class SyncController extends StateNotifier<SyncState> {
     } finally {
       _aSincronizar = false;
     }
+
+    if (_repetir && mounted) {
+      _repetir = false;
+      await sincronizarAgora();
+    }
+  }
+
+  /// Chamado depois de o utilizador guardar, vender ou apagar um set, para
+  /// a loja Bricks4You refletir logo a alteração. Não faz nada para quem
+  /// não é o dono da loja. Sem rede também não: um commit do Firestore só
+  /// termina quando ela volta, e nessa altura já há uma sincronização
+  /// automática.
+  Future<void> sincronizarLoja() async {
+    if (!ref.read(donoDaLojaProvider)) return;
+    final redes = await Connectivity().checkConnectivity();
+    if (!mounted || redes.every((r) => r == ConnectivityResult.none)) return;
+    if (_aSincronizar) {
+      // A que está em curso pode já ter lido as linhas pendentes.
+      _repetir = true;
+      return;
+    }
+    await sincronizarAgora();
   }
 
   @override

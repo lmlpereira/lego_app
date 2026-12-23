@@ -76,6 +76,13 @@ class SetEntries extends Table {
   // "reclama-os" automaticamente para o utilizador que tiver sessão
   // iniciada nesse momento.
   TextColumn get ownerUid => text().nullable()();
+
+  // ---- Loja Bricks4You ----
+  BoolColumn get paraVenda => boolean().withDefault(const Constant(false))();
+  RealColumn get precoVenda => real().nullable()(); // preço pedido na loja
+  TextColumn get estadoLoja => text().nullable()(); // ver kEstadosLoja
+  TextColumn get idade => text().nullable()(); // "9+", "18+"
+  TextColumn get descricaoLoja => text().nullable()();
 }
 
 // Nota: "desconto %" e "margem de venda" NÃO são colunas — são calculados
@@ -87,10 +94,13 @@ class SetEntries extends Table {
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
+  /// Permite aos testes usar uma base de dados em memória.
+  AppDatabase.comExecutor(super.e);
+
   // Sobe este número sempre que alterares uma tabela; o Drift trata
   // das migrações a partir daqui (ver secção migration abaixo).
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -125,6 +135,14 @@ class AppDatabase extends _$AppDatabase {
               updated_at = ${DateTime.now().millisecondsSinceEpoch ~/ 1000}
           WHERE uuid IS NULL OR uuid = ''
         ''');
+      }
+      // v4 -> v5: campos da loja Bricks4You.
+      if (from < 5) {
+        await m.addColumn(setEntries, setEntries.paraVenda);
+        await m.addColumn(setEntries, setEntries.precoVenda);
+        await m.addColumn(setEntries, setEntries.estadoLoja);
+        await m.addColumn(setEntries, setEntries.idade);
+        await m.addColumn(setEntries, setEntries.descricaoLoja);
       }
     },
   );
@@ -401,6 +419,11 @@ class AppDatabase extends _$AppDatabase {
     String? imagemUrl,
     int? pecas,
     required bool deletado,
+    required bool paraVenda,
+    double? precoVenda,
+    String? estadoLoja,
+    String? idade,
+    String? descricaoLoja,
   }) async {
     final existente =
     await (select(setEntries)..where((t) => t.uuid.equals(uuidRemoto))).getSingleOrNull();
@@ -435,6 +458,11 @@ class AppDatabase extends _$AppDatabase {
       imagemUrl: Value(imagemUrl),
       pecas: Value(pecas),
       deletado: Value(deletado),
+      paraVenda: Value(paraVenda),
+      precoVenda: Value(precoVenda),
+      estadoLoja: Value(estadoLoja),
+      idade: Value(idade),
+      descricaoLoja: Value(descricaoLoja),
       updatedAt: Value(updatedAtRemoto),
       syncedAt: Value(updatedAtRemoto),
     );
@@ -445,6 +473,14 @@ class AppDatabase extends _$AppDatabase {
       await into(setEntries).insert(companion);
     }
     return true;
+  }
+
+  /// Marca como alterados todos os sets à venda, para a próxima
+  /// sincronização os voltar a publicar na loja. Devolve quantos foram.
+  Future<int> marcarParaRepublicarNaLoja() {
+    return (update(setEntries)
+      ..where((t) => t.paraVenda.equals(true) & t.deletado.equals(false)))
+        .write(SetEntriesCompanion(updatedAt: Value(DateTime.now())));
   }
 
   /// Remove definitivamente da BD local os sets apagados que já foram

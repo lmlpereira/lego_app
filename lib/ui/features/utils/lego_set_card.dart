@@ -131,6 +131,9 @@ class LegoSetCard extends StatelessWidget {
                 if (legoSet.vendido) ...[
                   const SizedBox(width: 8),
                   _buildSoldTag(),
+                ] else if (legoSet.paraVenda) ...[
+                  const SizedBox(width: 8),
+                  _buildForSaleTag(context),
                 ],
               ],
             ),
@@ -203,6 +206,21 @@ class LegoSetCard extends StatelessWidget {
       ),
     );
   }*/
+
+  /// Etiqueta "À venda" (loja Bricks4You)
+  Widget _buildForSaleTag(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: Colors.green.shade700,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Text(
+        AppLocalizations.of(context)!.lojaTagAVenda,
+        style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700),
+      ),
+    );
+  }
 
   /// Ícone de etiqueta/tag vermelha que representa o estado "Vendido"
   Widget _buildSoldTag() {

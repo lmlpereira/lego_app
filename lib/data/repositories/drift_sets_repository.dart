@@ -78,6 +78,47 @@ class DriftSetsRepository implements SetsRepository {
     );
   }
 
+  // ---------------- Loja Bricks4You ----------------
+
+  @override
+  Future<void> venderUmaUnidade(
+      int id, {
+        required double valorVenda,
+        required DateTime dataVenda,
+      }) {
+    return db.transaction(() async {
+      final set = await getById(id);
+      if (set == null || set.vendido || set.quantidade < 1) {
+        throw StateError('O set $id não tem unidades para vender');
+      }
+
+      if (set.quantidade == 1) {
+        await update(set.copyWith(
+          vendido: true,
+          valorVenda: valorVenda,
+          dataVenda: dataVenda,
+          paraVenda: false,
+        ));
+        return;
+      }
+
+      await update(set.copyWith(quantidade: set.quantidade - 1));
+      // uuid vazio: o add() gera um novo, senão as duas linhas partilhavam
+      // o mesmo documento no Firestore.
+      await add(set.copyWith(
+        uuid: '',
+        quantidade: 1,
+        vendido: true,
+        valorVenda: valorVenda,
+        dataVenda: dataVenda,
+        paraVenda: false,
+      ));
+    });
+  }
+
+  @override
+  Future<int> republicarNaLoja() => db.marcarParaRepublicarNaLoja();
+
   // ---------------- Temas ----------------
 
   @override
@@ -211,6 +252,11 @@ class DriftSetsRepository implements SetsRepository {
       notas: row.notas,
       imagemUrl: row.imagemUrl,
       pecas: row.pecas,
+      paraVenda: row.paraVenda,
+      precoVenda: row.precoVenda,
+      estadoLoja: row.estadoLoja,
+      idade: row.idade,
+      descricaoLoja: row.descricaoLoja,
       uuid: row.uuid,
       updatedAt: row.updatedAt,
       syncedAt: row.syncedAt,
@@ -239,6 +285,11 @@ class DriftSetsRepository implements SetsRepository {
       notas: Value(set.notas),
       imagemUrl: Value(set.imagemUrl),
       pecas: Value(set.pecas),
+      paraVenda: Value(set.paraVenda),
+      precoVenda: Value(set.precoVenda),
+      estadoLoja: Value(set.estadoLoja),
+      idade: Value(set.idade),
+      descricaoLoja: Value(set.descricaoLoja),
       // Toda a escrita (criação ou edição) conta como "alteração agora" —
       // é isto que marca a linha como pendente de envio na próxima
       // sincronização (ver AppDatabase.linhasPendentesEnvio).

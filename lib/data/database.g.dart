@@ -320,6 +320,39 @@ class $SetEntriesTable extends SetEntries
   late final GeneratedColumn<String> ownerUid = GeneratedColumn<String>(
       'owner_uid', aliasedName, true,
       type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _paraVendaMeta =
+      const VerificationMeta('paraVenda');
+  @override
+  late final GeneratedColumn<bool> paraVenda = GeneratedColumn<bool>(
+      'para_venda', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('CHECK ("para_venda" IN (0, 1))'),
+      defaultValue: const Constant(false));
+  static const VerificationMeta _precoVendaMeta =
+      const VerificationMeta('precoVenda');
+  @override
+  late final GeneratedColumn<double> precoVenda = GeneratedColumn<double>(
+      'preco_venda', aliasedName, true,
+      type: DriftSqlType.double, requiredDuringInsert: false);
+  static const VerificationMeta _estadoLojaMeta =
+      const VerificationMeta('estadoLoja');
+  @override
+  late final GeneratedColumn<String> estadoLoja = GeneratedColumn<String>(
+      'estado_loja', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _idadeMeta = const VerificationMeta('idade');
+  @override
+  late final GeneratedColumn<String> idade = GeneratedColumn<String>(
+      'idade', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _descricaoLojaMeta =
+      const VerificationMeta('descricaoLoja');
+  @override
+  late final GeneratedColumn<String> descricaoLoja = GeneratedColumn<String>(
+      'descricao_loja', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
   @override
   List<GeneratedColumn> get $columns => [
         id,
@@ -341,7 +374,12 @@ class $SetEntriesTable extends SetEntries
         updatedAt,
         syncedAt,
         deletado,
-        ownerUid
+        ownerUid,
+        paraVenda,
+        precoVenda,
+        estadoLoja,
+        idade,
+        descricaoLoja
       ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -450,6 +488,32 @@ class $SetEntriesTable extends SetEntries
       context.handle(_ownerUidMeta,
           ownerUid.isAcceptableOrUnknown(data['owner_uid']!, _ownerUidMeta));
     }
+    if (data.containsKey('para_venda')) {
+      context.handle(_paraVendaMeta,
+          paraVenda.isAcceptableOrUnknown(data['para_venda']!, _paraVendaMeta));
+    }
+    if (data.containsKey('preco_venda')) {
+      context.handle(
+          _precoVendaMeta,
+          precoVenda.isAcceptableOrUnknown(
+              data['preco_venda']!, _precoVendaMeta));
+    }
+    if (data.containsKey('estado_loja')) {
+      context.handle(
+          _estadoLojaMeta,
+          estadoLoja.isAcceptableOrUnknown(
+              data['estado_loja']!, _estadoLojaMeta));
+    }
+    if (data.containsKey('idade')) {
+      context.handle(
+          _idadeMeta, idade.isAcceptableOrUnknown(data['idade']!, _idadeMeta));
+    }
+    if (data.containsKey('descricao_loja')) {
+      context.handle(
+          _descricaoLojaMeta,
+          descricaoLoja.isAcceptableOrUnknown(
+              data['descricao_loja']!, _descricaoLojaMeta));
+    }
     return context;
   }
 
@@ -499,6 +563,16 @@ class $SetEntriesTable extends SetEntries
           .read(DriftSqlType.bool, data['${effectivePrefix}deletado'])!,
       ownerUid: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}owner_uid']),
+      paraVenda: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}para_venda'])!,
+      precoVenda: attachedDatabase.typeMapping
+          .read(DriftSqlType.double, data['${effectivePrefix}preco_venda']),
+      estadoLoja: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}estado_loja']),
+      idade: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}idade']),
+      descricaoLoja: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}descricao_loja']),
     );
   }
 
@@ -529,6 +603,11 @@ class SetEntry extends DataClass implements Insertable<SetEntry> {
   final DateTime? syncedAt;
   final bool deletado;
   final String? ownerUid;
+  final bool paraVenda;
+  final double? precoVenda;
+  final String? estadoLoja;
+  final String? idade;
+  final String? descricaoLoja;
   const SetEntry(
       {required this.id,
       required this.numeroSet,
@@ -549,7 +628,12 @@ class SetEntry extends DataClass implements Insertable<SetEntry> {
       this.updatedAt,
       this.syncedAt,
       required this.deletado,
-      this.ownerUid});
+      this.ownerUid,
+      required this.paraVenda,
+      this.precoVenda,
+      this.estadoLoja,
+      this.idade,
+      this.descricaoLoja});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -593,6 +677,19 @@ class SetEntry extends DataClass implements Insertable<SetEntry> {
     if (!nullToAbsent || ownerUid != null) {
       map['owner_uid'] = Variable<String>(ownerUid);
     }
+    map['para_venda'] = Variable<bool>(paraVenda);
+    if (!nullToAbsent || precoVenda != null) {
+      map['preco_venda'] = Variable<double>(precoVenda);
+    }
+    if (!nullToAbsent || estadoLoja != null) {
+      map['estado_loja'] = Variable<String>(estadoLoja);
+    }
+    if (!nullToAbsent || idade != null) {
+      map['idade'] = Variable<String>(idade);
+    }
+    if (!nullToAbsent || descricaoLoja != null) {
+      map['descricao_loja'] = Variable<String>(descricaoLoja);
+    }
     return map;
   }
 
@@ -634,6 +731,18 @@ class SetEntry extends DataClass implements Insertable<SetEntry> {
       ownerUid: ownerUid == null && nullToAbsent
           ? const Value.absent()
           : Value(ownerUid),
+      paraVenda: Value(paraVenda),
+      precoVenda: precoVenda == null && nullToAbsent
+          ? const Value.absent()
+          : Value(precoVenda),
+      estadoLoja: estadoLoja == null && nullToAbsent
+          ? const Value.absent()
+          : Value(estadoLoja),
+      idade:
+          idade == null && nullToAbsent ? const Value.absent() : Value(idade),
+      descricaoLoja: descricaoLoja == null && nullToAbsent
+          ? const Value.absent()
+          : Value(descricaoLoja),
     );
   }
 
@@ -661,6 +770,11 @@ class SetEntry extends DataClass implements Insertable<SetEntry> {
       syncedAt: serializer.fromJson<DateTime?>(json['syncedAt']),
       deletado: serializer.fromJson<bool>(json['deletado']),
       ownerUid: serializer.fromJson<String?>(json['ownerUid']),
+      paraVenda: serializer.fromJson<bool>(json['paraVenda']),
+      precoVenda: serializer.fromJson<double?>(json['precoVenda']),
+      estadoLoja: serializer.fromJson<String?>(json['estadoLoja']),
+      idade: serializer.fromJson<String?>(json['idade']),
+      descricaoLoja: serializer.fromJson<String?>(json['descricaoLoja']),
     );
   }
   @override
@@ -687,6 +801,11 @@ class SetEntry extends DataClass implements Insertable<SetEntry> {
       'syncedAt': serializer.toJson<DateTime?>(syncedAt),
       'deletado': serializer.toJson<bool>(deletado),
       'ownerUid': serializer.toJson<String?>(ownerUid),
+      'paraVenda': serializer.toJson<bool>(paraVenda),
+      'precoVenda': serializer.toJson<double?>(precoVenda),
+      'estadoLoja': serializer.toJson<String?>(estadoLoja),
+      'idade': serializer.toJson<String?>(idade),
+      'descricaoLoja': serializer.toJson<String?>(descricaoLoja),
     };
   }
 
@@ -710,7 +829,12 @@ class SetEntry extends DataClass implements Insertable<SetEntry> {
           Value<DateTime?> updatedAt = const Value.absent(),
           Value<DateTime?> syncedAt = const Value.absent(),
           bool? deletado,
-          Value<String?> ownerUid = const Value.absent()}) =>
+          Value<String?> ownerUid = const Value.absent(),
+          bool? paraVenda,
+          Value<double?> precoVenda = const Value.absent(),
+          Value<String?> estadoLoja = const Value.absent(),
+          Value<String?> idade = const Value.absent(),
+          Value<String?> descricaoLoja = const Value.absent()}) =>
       SetEntry(
         id: id ?? this.id,
         numeroSet: numeroSet ?? this.numeroSet,
@@ -732,6 +856,12 @@ class SetEntry extends DataClass implements Insertable<SetEntry> {
         syncedAt: syncedAt.present ? syncedAt.value : this.syncedAt,
         deletado: deletado ?? this.deletado,
         ownerUid: ownerUid.present ? ownerUid.value : this.ownerUid,
+        paraVenda: paraVenda ?? this.paraVenda,
+        precoVenda: precoVenda.present ? precoVenda.value : this.precoVenda,
+        estadoLoja: estadoLoja.present ? estadoLoja.value : this.estadoLoja,
+        idade: idade.present ? idade.value : this.idade,
+        descricaoLoja:
+            descricaoLoja.present ? descricaoLoja.value : this.descricaoLoja,
       );
   SetEntry copyWithCompanion(SetEntriesCompanion data) {
     return SetEntry(
@@ -760,6 +890,15 @@ class SetEntry extends DataClass implements Insertable<SetEntry> {
       syncedAt: data.syncedAt.present ? data.syncedAt.value : this.syncedAt,
       deletado: data.deletado.present ? data.deletado.value : this.deletado,
       ownerUid: data.ownerUid.present ? data.ownerUid.value : this.ownerUid,
+      paraVenda: data.paraVenda.present ? data.paraVenda.value : this.paraVenda,
+      precoVenda:
+          data.precoVenda.present ? data.precoVenda.value : this.precoVenda,
+      estadoLoja:
+          data.estadoLoja.present ? data.estadoLoja.value : this.estadoLoja,
+      idade: data.idade.present ? data.idade.value : this.idade,
+      descricaoLoja: data.descricaoLoja.present
+          ? data.descricaoLoja.value
+          : this.descricaoLoja,
     );
   }
 
@@ -785,33 +924,44 @@ class SetEntry extends DataClass implements Insertable<SetEntry> {
           ..write('updatedAt: $updatedAt, ')
           ..write('syncedAt: $syncedAt, ')
           ..write('deletado: $deletado, ')
-          ..write('ownerUid: $ownerUid')
+          ..write('ownerUid: $ownerUid, ')
+          ..write('paraVenda: $paraVenda, ')
+          ..write('precoVenda: $precoVenda, ')
+          ..write('estadoLoja: $estadoLoja, ')
+          ..write('idade: $idade, ')
+          ..write('descricaoLoja: $descricaoLoja')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(
-      id,
-      numeroSet,
-      temaId,
-      descricao,
-      ano,
-      valorSet,
-      valorComprado,
-      dataCompra,
-      quantidade,
-      vendido,
-      valorVenda,
-      dataVenda,
-      notas,
-      imagemUrl,
-      pecas,
-      uuid,
-      updatedAt,
-      syncedAt,
-      deletado,
-      ownerUid);
+  int get hashCode => Object.hashAll([
+        id,
+        numeroSet,
+        temaId,
+        descricao,
+        ano,
+        valorSet,
+        valorComprado,
+        dataCompra,
+        quantidade,
+        vendido,
+        valorVenda,
+        dataVenda,
+        notas,
+        imagemUrl,
+        pecas,
+        uuid,
+        updatedAt,
+        syncedAt,
+        deletado,
+        ownerUid,
+        paraVenda,
+        precoVenda,
+        estadoLoja,
+        idade,
+        descricaoLoja
+      ]);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -835,7 +985,12 @@ class SetEntry extends DataClass implements Insertable<SetEntry> {
           other.updatedAt == this.updatedAt &&
           other.syncedAt == this.syncedAt &&
           other.deletado == this.deletado &&
-          other.ownerUid == this.ownerUid);
+          other.ownerUid == this.ownerUid &&
+          other.paraVenda == this.paraVenda &&
+          other.precoVenda == this.precoVenda &&
+          other.estadoLoja == this.estadoLoja &&
+          other.idade == this.idade &&
+          other.descricaoLoja == this.descricaoLoja);
 }
 
 class SetEntriesCompanion extends UpdateCompanion<SetEntry> {
@@ -859,6 +1014,11 @@ class SetEntriesCompanion extends UpdateCompanion<SetEntry> {
   final Value<DateTime?> syncedAt;
   final Value<bool> deletado;
   final Value<String?> ownerUid;
+  final Value<bool> paraVenda;
+  final Value<double?> precoVenda;
+  final Value<String?> estadoLoja;
+  final Value<String?> idade;
+  final Value<String?> descricaoLoja;
   const SetEntriesCompanion({
     this.id = const Value.absent(),
     this.numeroSet = const Value.absent(),
@@ -880,6 +1040,11 @@ class SetEntriesCompanion extends UpdateCompanion<SetEntry> {
     this.syncedAt = const Value.absent(),
     this.deletado = const Value.absent(),
     this.ownerUid = const Value.absent(),
+    this.paraVenda = const Value.absent(),
+    this.precoVenda = const Value.absent(),
+    this.estadoLoja = const Value.absent(),
+    this.idade = const Value.absent(),
+    this.descricaoLoja = const Value.absent(),
   });
   SetEntriesCompanion.insert({
     this.id = const Value.absent(),
@@ -902,6 +1067,11 @@ class SetEntriesCompanion extends UpdateCompanion<SetEntry> {
     this.syncedAt = const Value.absent(),
     this.deletado = const Value.absent(),
     this.ownerUid = const Value.absent(),
+    this.paraVenda = const Value.absent(),
+    this.precoVenda = const Value.absent(),
+    this.estadoLoja = const Value.absent(),
+    this.idade = const Value.absent(),
+    this.descricaoLoja = const Value.absent(),
   })  : numeroSet = Value(numeroSet),
         temaId = Value(temaId),
         descricao = Value(descricao),
@@ -928,6 +1098,11 @@ class SetEntriesCompanion extends UpdateCompanion<SetEntry> {
     Expression<DateTime>? syncedAt,
     Expression<bool>? deletado,
     Expression<String>? ownerUid,
+    Expression<bool>? paraVenda,
+    Expression<double>? precoVenda,
+    Expression<String>? estadoLoja,
+    Expression<String>? idade,
+    Expression<String>? descricaoLoja,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -950,6 +1125,11 @@ class SetEntriesCompanion extends UpdateCompanion<SetEntry> {
       if (syncedAt != null) 'synced_at': syncedAt,
       if (deletado != null) 'deletado': deletado,
       if (ownerUid != null) 'owner_uid': ownerUid,
+      if (paraVenda != null) 'para_venda': paraVenda,
+      if (precoVenda != null) 'preco_venda': precoVenda,
+      if (estadoLoja != null) 'estado_loja': estadoLoja,
+      if (idade != null) 'idade': idade,
+      if (descricaoLoja != null) 'descricao_loja': descricaoLoja,
     });
   }
 
@@ -973,7 +1153,12 @@ class SetEntriesCompanion extends UpdateCompanion<SetEntry> {
       Value<DateTime?>? updatedAt,
       Value<DateTime?>? syncedAt,
       Value<bool>? deletado,
-      Value<String?>? ownerUid}) {
+      Value<String?>? ownerUid,
+      Value<bool>? paraVenda,
+      Value<double?>? precoVenda,
+      Value<String?>? estadoLoja,
+      Value<String?>? idade,
+      Value<String?>? descricaoLoja}) {
     return SetEntriesCompanion(
       id: id ?? this.id,
       numeroSet: numeroSet ?? this.numeroSet,
@@ -995,6 +1180,11 @@ class SetEntriesCompanion extends UpdateCompanion<SetEntry> {
       syncedAt: syncedAt ?? this.syncedAt,
       deletado: deletado ?? this.deletado,
       ownerUid: ownerUid ?? this.ownerUid,
+      paraVenda: paraVenda ?? this.paraVenda,
+      precoVenda: precoVenda ?? this.precoVenda,
+      estadoLoja: estadoLoja ?? this.estadoLoja,
+      idade: idade ?? this.idade,
+      descricaoLoja: descricaoLoja ?? this.descricaoLoja,
     );
   }
 
@@ -1061,6 +1251,21 @@ class SetEntriesCompanion extends UpdateCompanion<SetEntry> {
     if (ownerUid.present) {
       map['owner_uid'] = Variable<String>(ownerUid.value);
     }
+    if (paraVenda.present) {
+      map['para_venda'] = Variable<bool>(paraVenda.value);
+    }
+    if (precoVenda.present) {
+      map['preco_venda'] = Variable<double>(precoVenda.value);
+    }
+    if (estadoLoja.present) {
+      map['estado_loja'] = Variable<String>(estadoLoja.value);
+    }
+    if (idade.present) {
+      map['idade'] = Variable<String>(idade.value);
+    }
+    if (descricaoLoja.present) {
+      map['descricao_loja'] = Variable<String>(descricaoLoja.value);
+    }
     return map;
   }
 
@@ -1086,7 +1291,12 @@ class SetEntriesCompanion extends UpdateCompanion<SetEntry> {
           ..write('updatedAt: $updatedAt, ')
           ..write('syncedAt: $syncedAt, ')
           ..write('deletado: $deletado, ')
-          ..write('ownerUid: $ownerUid')
+          ..write('ownerUid: $ownerUid, ')
+          ..write('paraVenda: $paraVenda, ')
+          ..write('precoVenda: $precoVenda, ')
+          ..write('estadoLoja: $estadoLoja, ')
+          ..write('idade: $idade, ')
+          ..write('descricaoLoja: $descricaoLoja')
           ..write(')'))
         .toString();
   }
@@ -1322,6 +1532,11 @@ typedef $$SetEntriesTableCreateCompanionBuilder = SetEntriesCompanion Function({
   Value<DateTime?> syncedAt,
   Value<bool> deletado,
   Value<String?> ownerUid,
+  Value<bool> paraVenda,
+  Value<double?> precoVenda,
+  Value<String?> estadoLoja,
+  Value<String?> idade,
+  Value<String?> descricaoLoja,
 });
 typedef $$SetEntriesTableUpdateCompanionBuilder = SetEntriesCompanion Function({
   Value<int> id,
@@ -1344,6 +1559,11 @@ typedef $$SetEntriesTableUpdateCompanionBuilder = SetEntriesCompanion Function({
   Value<DateTime?> syncedAt,
   Value<bool> deletado,
   Value<String?> ownerUid,
+  Value<bool> paraVenda,
+  Value<double?> precoVenda,
+  Value<String?> estadoLoja,
+  Value<String?> idade,
+  Value<String?> descricaoLoja,
 });
 
 final class $$SetEntriesTableReferences
@@ -1430,6 +1650,21 @@ class $$SetEntriesTableFilterComposer
 
   ColumnFilters<String> get ownerUid => $composableBuilder(
       column: $table.ownerUid, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get paraVenda => $composableBuilder(
+      column: $table.paraVenda, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<double> get precoVenda => $composableBuilder(
+      column: $table.precoVenda, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get estadoLoja => $composableBuilder(
+      column: $table.estadoLoja, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get idade => $composableBuilder(
+      column: $table.idade, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get descricaoLoja => $composableBuilder(
+      column: $table.descricaoLoja, builder: (column) => ColumnFilters(column));
 
   $$TemasTableFilterComposer get temaId {
     final $$TemasTableFilterComposer composer = $composerBuilder(
@@ -1519,6 +1754,22 @@ class $$SetEntriesTableOrderingComposer
   ColumnOrderings<String> get ownerUid => $composableBuilder(
       column: $table.ownerUid, builder: (column) => ColumnOrderings(column));
 
+  ColumnOrderings<bool> get paraVenda => $composableBuilder(
+      column: $table.paraVenda, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<double> get precoVenda => $composableBuilder(
+      column: $table.precoVenda, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get estadoLoja => $composableBuilder(
+      column: $table.estadoLoja, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get idade => $composableBuilder(
+      column: $table.idade, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get descricaoLoja => $composableBuilder(
+      column: $table.descricaoLoja,
+      builder: (column) => ColumnOrderings(column));
+
   $$TemasTableOrderingComposer get temaId {
     final $$TemasTableOrderingComposer composer = $composerBuilder(
         composer: this,
@@ -1606,6 +1857,21 @@ class $$SetEntriesTableAnnotationComposer
   GeneratedColumn<String> get ownerUid =>
       $composableBuilder(column: $table.ownerUid, builder: (column) => column);
 
+  GeneratedColumn<bool> get paraVenda =>
+      $composableBuilder(column: $table.paraVenda, builder: (column) => column);
+
+  GeneratedColumn<double> get precoVenda => $composableBuilder(
+      column: $table.precoVenda, builder: (column) => column);
+
+  GeneratedColumn<String> get estadoLoja => $composableBuilder(
+      column: $table.estadoLoja, builder: (column) => column);
+
+  GeneratedColumn<String> get idade =>
+      $composableBuilder(column: $table.idade, builder: (column) => column);
+
+  GeneratedColumn<String> get descricaoLoja => $composableBuilder(
+      column: $table.descricaoLoja, builder: (column) => column);
+
   $$TemasTableAnnotationComposer get temaId {
     final $$TemasTableAnnotationComposer composer = $composerBuilder(
         composer: this,
@@ -1670,6 +1936,11 @@ class $$SetEntriesTableTableManager extends RootTableManager<
             Value<DateTime?> syncedAt = const Value.absent(),
             Value<bool> deletado = const Value.absent(),
             Value<String?> ownerUid = const Value.absent(),
+            Value<bool> paraVenda = const Value.absent(),
+            Value<double?> precoVenda = const Value.absent(),
+            Value<String?> estadoLoja = const Value.absent(),
+            Value<String?> idade = const Value.absent(),
+            Value<String?> descricaoLoja = const Value.absent(),
           }) =>
               SetEntriesCompanion(
             id: id,
@@ -1692,6 +1963,11 @@ class $$SetEntriesTableTableManager extends RootTableManager<
             syncedAt: syncedAt,
             deletado: deletado,
             ownerUid: ownerUid,
+            paraVenda: paraVenda,
+            precoVenda: precoVenda,
+            estadoLoja: estadoLoja,
+            idade: idade,
+            descricaoLoja: descricaoLoja,
           ),
           createCompanionCallback: ({
             Value<int> id = const Value.absent(),
@@ -1714,6 +1990,11 @@ class $$SetEntriesTableTableManager extends RootTableManager<
             Value<DateTime?> syncedAt = const Value.absent(),
             Value<bool> deletado = const Value.absent(),
             Value<String?> ownerUid = const Value.absent(),
+            Value<bool> paraVenda = const Value.absent(),
+            Value<double?> precoVenda = const Value.absent(),
+            Value<String?> estadoLoja = const Value.absent(),
+            Value<String?> idade = const Value.absent(),
+            Value<String?> descricaoLoja = const Value.absent(),
           }) =>
               SetEntriesCompanion.insert(
             id: id,
@@ -1736,6 +2017,11 @@ class $$SetEntriesTableTableManager extends RootTableManager<
             syncedAt: syncedAt,
             deletado: deletado,
             ownerUid: ownerUid,
+            paraVenda: paraVenda,
+            precoVenda: precoVenda,
+            estadoLoja: estadoLoja,
+            idade: idade,
+            descricaoLoja: descricaoLoja,
           ),
           withReferenceMapper: (p0) => p0
               .map((e) => (

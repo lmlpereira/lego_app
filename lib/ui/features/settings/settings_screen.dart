@@ -5,6 +5,7 @@ import 'package:lego_app/ui/features/login/login_screen.dart';
 import 'package:lego_app/ui/features/settings/temas_screen.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import '../../../data/auth_providers.dart';
+import '../../../data/providers.dart';
 import '../../../data/sync_providers.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../import/import_screen.dart';
@@ -144,6 +145,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
           _secaoSincronizacao(context),
 
+          if (ref.watch(donoDaLojaProvider))
+            ListTile(
+              leading: const Icon(Icons.storefront_outlined),
+              title: Text(t.lojaRepublicarTitle),
+              subtitle: Text(t.lojaRepublicarSubtitle),
+              onTap: _republicarNaLoja,
+            ),
+
           const Divider(),
 
 
@@ -238,6 +247,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         ],
       ),
     );
+  }
+
+  Future<void> _republicarNaLoja() async {
+    final t = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
+    final sync = ref.read(syncControllerProvider.notifier);
+
+    final total = await ref.read(setsRepositoryProvider).republicarNaLoja();
+    messenger.showSnackBar(SnackBar(content: Text(t.lojaRepublicarResultado(total))));
+    await sync.sincronizarLoja();
   }
 
   Widget _secaoSincronizacao(BuildContext context) {
