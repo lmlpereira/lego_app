@@ -336,11 +336,29 @@
   "barcodeNExiste": "Ainda não tens este set na coleção",
   "barcodeAdicionar": "Adicionar à coleção",
   "barcodeSTitle": "Ler código de barras",
-  "barcodeSSubtitle": "Aponte a câmara para o código de barras da caixa"
+  "barcodeSSubtitle": "Aponte a câmara para o código de barras da caixa",
 
-
-
-
-
-
+  "@_COMENT_LOJA": " --- LOJA BRICKS4YOU ---",
+  "lojaSectionTitle": "Loja Bricks4You",
+  "lojaParaVendaLabel": "Pôr à venda na loja",
+  "lojaParaVendaHelper": "Aparece em {loja} no próximo sync (normalmente em segundos). Foto, etiquetas e promoções geres no painel da loja.",
+  "@lojaParaVendaHelper": {"placeholders": {"loja": {"type": "String"}}},
+  "lojaVendidoHelper": "Vendido: não aparece na loja",
+  "lojaPrecoVendaLabel": "Preço de venda (€)",
+  "lojaPrecoInvalido": "Indica um preço maior que 0",
+  "lojaEstadoLabel": "Estado",
+  "lojaEstadoNovoSelado": "Novo, selado",
+  "lojaEstadoUsadoCompleto": "Usado, completo",
+  "lojaEstadoUsadoSemCaixa": "Usado, sem caixa",
+  "lojaIdadeLabel": "Idade",
+  "lojaDescricaoLabel": "Descrição para a loja (opcional)",
+  "lojaTagAVenda": "À venda",
+  "lojaVenderUmaButton": "Vender 1 unidade",
+  "lojaVenderConfirmar": "Vender",
+  "lojaVenderGuardarPrimeiro": "Guarda primeiro as alterações deste set.",
+  "lojaVenderErro": "Não foi possível registar a venda.",
+  "lojaRepublicarTitle": "Republicar tudo na loja",
+  "lojaRepublicarSubtitle": "Volta a enviar para a Bricks4You todos os sets à venda",
+  "lojaRepublicarResultado": "{total} sets marcados para republicar",
+  "@lojaRepublicarResultado": {"placeholders": {"total": {"type": "int"}}}
 }

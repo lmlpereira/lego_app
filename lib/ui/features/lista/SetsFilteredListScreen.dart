@@ -3,8 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:lego_app/ui/features/lista/edit_set_screen_new.dart';
 
+import '../../../data/auth_providers.dart';
 import '../../../data/providers.dart';
 import '../../../data/repositories/sets_repository.dart';
+import '../../../data/sync_providers.dart';
 import '../../../l10n/generated/app_localizations.dart';
 
 final _moeda = NumberFormat.currency(locale: 'pt_PT', symbol: '€');
@@ -34,6 +36,7 @@ class SetsFilteredListScreen extends ConsumerStatefulWidget {
 class _SetsFilteredListScreenState extends ConsumerState<SetsFilteredListScreen> {
   final _pesquisaCtrl = TextEditingController();
   String _pesquisa = '';
+  bool _soAVenda = false;
 
   @override
   void dispose() {
@@ -56,6 +59,17 @@ class _SetsFilteredListScreenState extends ConsumerState<SetsFilteredListScreen>
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.titulo),
+        actions: [
+          if (ref.watch(donoDaLojaProvider))
+            Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: FilterChip(
+                label: Text(t.lojaTagAVenda),
+                selected: _soAVenda,
+                onSelected: (v) => setState(() => _soAVenda = v),
+              ),
+            ),
+        ],
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(56),
           child: Padding(
@@ -94,6 +108,7 @@ class _SetsFilteredListScreenState extends ConsumerState<SetsFilteredListScreen>
           final sets = todos
               .where(widget.filtro)
               .where(_correspondePesquisa)
+              .where((s) => !_soAVenda || (s.paraVenda && !s.vendido))
               .toList();
 
           if (sets.isEmpty) {
@@ -138,7 +153,11 @@ class _SetsFilteredListScreenState extends ConsumerState<SetsFilteredListScreen>
                         child: Icon(Icons.delete, color: Theme.of(context).colorScheme.onErrorContainer),
                       ),
                       confirmDismiss: (_) => _confirmarApagar(context, set),
-                      onDismissed: (_) => ref.read(setsRepositoryProvider).delete(set.id!),
+                      onDismissed: (_) async {
+                        final sync = ref.read(syncControllerProvider.notifier);
+                        await ref.read(setsRepositoryProvider).delete(set.id!);
+                        sync.sincronizarLoja();
+                      },
                       child: _LinhaSet(
                         set: set,
                         onTap: () => Navigator.of(context).push(
@@ -208,6 +227,11 @@ class _LinhaSet extends StatelessWidget {
                   ? t.setfilteredRowVendidoValue(_moeda.format(set.valorVenda!))
                   : t.setfilteredRowVendido,
               style: const TextStyle(color: Colors.green, fontSize: 12),
+            )
+          else if (set.paraVenda)
+            Text(
+              t.lojaTagAVenda,
+              style: TextStyle(color: Theme.of(context).colorScheme.primary, fontSize: 12),
             ),
         ],
       ),

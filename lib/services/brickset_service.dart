@@ -31,6 +31,7 @@ class BricksetSet {
   final double? retailPriceUK;
   final double? retailPriceDE; // em euros — o mais útil para utilizadores PT
   final String? ean; // código de barras oficial (Europa) — só vem preenchido
+  final int? ageMin; // idade mínima recomendada
   final String? upc; // código de barras oficial (América do Norte)
 
   const BricksetSet({
@@ -50,6 +51,7 @@ class BricksetSet {
     this.retailPriceDE,
     this.ean,
     this.upc,
+    this.ageMin,
   });
 
   /// True se [codigo] (o que a câmara leu) corresponde ao EAN ou UPC
@@ -60,6 +62,9 @@ class BricksetSet {
 
   /// Número completo no formato usado pelo Brickset, ex: "75894-1".
   String get numeroCompleto => '$number-$numberVariant';
+
+  /// Idade no formato usado pela app e pela loja, ex: "9+".
+  String? get idadeSugerida => ageMin != null ? '$ageMin+' : null;
 
   /// Descrição sugerida para preencher o campo "Descrição" da app:
   /// "<Tema> - <Nome>" (ou só o nome, se não houver tema).
@@ -82,6 +87,7 @@ class BricksetSet {
     final uk = legoCom?['UK'] as Map<String, dynamic>?;
     final de = legoCom?['DE'] as Map<String, dynamic>?;
     final barcode = json['barcode'] as Map<String, dynamic>?;
+    final ageRange = json['ageRange'] as Map<String, dynamic>?;
 
     return BricksetSet(
       setID: json['setID'] as int? ?? 0,
@@ -100,6 +106,7 @@ class BricksetSet {
       retailPriceDE: (de?['retailPrice'] as num?)?.toDouble(),
       ean: barcode?['EAN'] as String?,
       upc: barcode?['UPC'] as String?,
+      ageMin: (ageRange?['min'] as num?)?.toInt(),
     );
   }
 }

@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../config/loja_config.dart';
 import '../data/database.dart';
 
 /// Resultado de uma sincronização — usado só para feedback na UI
@@ -19,6 +20,31 @@ class SyncException implements Exception {
   @override
   String toString() => message;
 }
+
+/// Um set só tem cópia pública em `loja/{uuid}` se cumprir isto; caso
+/// contrário a cópia é apagada.
+bool devePublicarNaLoja(SetEntry l) =>
+    l.paraVenda && !l.vendido && !l.deletado && (l.precoVenda ?? 0) > 0;
+
+/// Cópia PÚBLICA de um set. Nunca juntar aqui preços ou datas de compra,
+/// valores de venda ou notas — e qualquer campo novo tem de entrar também
+/// no `hasOnly` das regras do Firestore, senão a escrita é recusada.
+Map<String, dynamic> dadosParaLoja(SetEntry l, String nomeTema, String uid) => {
+      'nome': l.descricao,
+      'numeroSet': l.numeroSet,
+      'tema': nomeTema,
+      'pecas': l.pecas,
+      'idade': l.idade,
+      'precoVenda': l.precoVenda,
+      'precoTabela': l.valorSet > 0 ? l.valorSet : null,
+      'estado': kEstadosLoja.contains(l.estadoLoja) ? l.estadoLoja : kEstadoNovoSelado,
+      'unidades': l.quantidade < 0 ? 0 : l.quantidade,
+      'imagemUrl': (l.imagemUrl ?? '').startsWith('https://') ? l.imagemUrl : null,
+      'descricaoLoja': l.descricaoLoja,
+      'ativo': true,
+      'ownerUid': uid,
+      'updatedAt': FieldValue.serverTimestamp(),
+    };
 
 /// Sincroniza a coleção de sets entre o SQLite local (fonte de verdade
 /// enquanto offline) e o Firestore (`users/{uid}/sets/{uuid}`, privado
@@ -55,6 +81,13 @@ class SyncService {
   CollectionReference<Map<String, dynamic>> _colecaoSets(String uid) =>
       _firestore.collection('users').doc(uid).collection('sets');
 
+  /// Montra pública da loja Bricks4You (só o dono da loja escreve aqui).
+  CollectionReference<Map<String, dynamic>> get _colecaoLoja => _firestore.collection('loja');
+
+  /// Um batch aceita 500 operações e cada linha pode gastar 2 (privado +
+  /// cópia da loja).
+  static const _linhasPorLote = 250;
+
   Future<SyncResult> sincronizar(String uid) async {
     if (uid.isEmpty) {
       throw SyncException('Sem sessão ativa — não há com quem sincronizar.');
@@ -72,8 +105,8 @@ class SyncService {
   }
 
   /// Envia para o Firestore todas as linhas locais com alterações por
-  /// confirmar. Usa um batch (até 500 escritas por commit, mais do que
-  /// suficiente aqui) para que a operação seja atómica no Firestore.
+  /// confirmar, em lotes. O documento privado e a cópia pública da loja vão
+  /// sempre no mesmo batch, para mudarem juntos.
   Future<int> _enviar(String uid) async {
     final linhas = await db.linhasPendentesEnvio(uid);
     if (linhas.isEmpty) return 0;
@@ -84,6 +117,14 @@ class SyncService {
     final temas = await db.select(db.temas).get();
     final nomeTemaPorId = {for (final t in temas) t.id: t.nome};
 
+    for (var i = 0; i < linhas.length; i += _linhasPorLote) {
+      await _enviarLote(uid, linhas.skip(i).take(_linhasPorLote).toList(), nomeTemaPorId);
+    }
+    return linhas.length;
+  }
+
+  Future<void> _enviarLote(
+      String uid, List<SetEntry> linhas, Map<int, String> nomeTemaPorId) async {
     final lote = _firestore.batch();
     for (final linha in linhas) {
       final ref = _colecaoSets(uid).doc(linha.uuid);
@@ -92,6 +133,18 @@ class SyncService {
         _paraFirestore(linha, nomeTemaPorId[linha.temaId] ?? 'Sem tema'),
         SetOptions(merge: true),
       );
+
+      if (uid == kLojaOwnerUid) {
+        final lojaRef = _colecaoLoja.doc(linha.uuid);
+        if (devePublicarNaLoja(linha)) {
+          lote.set(
+            lojaRef,
+            dadosParaLoja(linha, nomeTemaPorId[linha.temaId] ?? 'Outros temas', uid),
+          );
+        } else {
+          lote.delete(lojaRef);
+        }
+      }
     }
     await lote.commit();
 
@@ -101,7 +154,6 @@ class SyncService {
     for (final linha in linhas) {
       await db.marcarComoSincronizado(linha.id, linha.updatedAt!, ownerUid: uid);
     }
-    return linhas.length;
   }
 
   /// Lê toda a coleção do utilizador no Firestore e aplica ao SQLite
@@ -134,6 +186,11 @@ class SyncService {
         imagemUrl: dados['imagemUrl'] as String?,
         pecas: dados['pecas'] as int?,
         deletado: dados['deletado'] as bool? ?? false,
+        paraVenda: dados['paraVenda'] as bool? ?? false,
+        precoVenda: (dados['precoVenda'] as num?)?.toDouble(),
+        estadoLoja: dados['estadoLoja'] as String?,
+        idade: dados['idade'] as String?,
+        descricaoLoja: dados['descricaoLoja'] as String?,
       );
       if (aplicado) recebidos++;
     }
@@ -158,6 +215,11 @@ class SyncService {
       'imagemUrl': linha.imagemUrl,
       'pecas': linha.pecas,
       'deletado': linha.deletado,
+      'paraVenda': linha.paraVenda,
+      'precoVenda': linha.precoVenda,
+      'estadoLoja': linha.estadoLoja,
+      'idade': linha.idade,
+      'descricaoLoja': linha.descricaoLoja,
       'updatedAt': Timestamp.fromDate(linha.updatedAt!),
     };
   }

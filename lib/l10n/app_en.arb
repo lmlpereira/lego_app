@@ -426,7 +426,29 @@
   "barcodeNExiste": "You don’t have this set in your collection yet",
   "barcodeAdicionar": "Add to your collection",
   "barcodeSTitle": "Scan barcode",
-  "barcodeSSubtitle": "Point the camera at the barcode on the box"
+  "barcodeSSubtitle": "Point the camera at the barcode on the box",
 
-
+  "@_COMENT_LOJA": " --- LOJA BRICKS4YOU ---",
+  "lojaSectionTitle": "Bricks4You shop",
+  "lojaParaVendaLabel": "List for sale in the shop",
+  "lojaParaVendaHelper": "Appears on {loja} after the next sync (usually within seconds). Manage photo, tags and promotions in the shop dashboard.",
+  "@lojaParaVendaHelper": {"placeholders": {"loja": {"type": "String"}}},
+  "lojaVendidoHelper": "Sold: not shown in the shop",
+  "lojaPrecoVendaLabel": "Sale price (€)",
+  "lojaPrecoInvalido": "Enter a price greater than 0",
+  "lojaEstadoLabel": "Condition",
+  "lojaEstadoNovoSelado": "New, sealed",
+  "lojaEstadoUsadoCompleto": "Used, complete",
+  "lojaEstadoUsadoSemCaixa": "Used, no box",
+  "lojaIdadeLabel": "Age",
+  "lojaDescricaoLabel": "Shop description (optional)",
+  "lojaTagAVenda": "For sale",
+  "lojaVenderUmaButton": "Sell 1 unit",
+  "lojaVenderConfirmar": "Sell",
+  "lojaVenderGuardarPrimeiro": "Save your changes to this set first.",
+  "lojaVenderErro": "The sale could not be recorded.",
+  "lojaRepublicarTitle": "Republish everything to the shop",
+  "lojaRepublicarSubtitle": "Sends every set for sale to Bricks4You again",
+  "lojaRepublicarResultado": "{total} sets marked for republishing",
+  "@lojaRepublicarResultado": {"placeholders": {"total": {"type": "int"}}}
 }

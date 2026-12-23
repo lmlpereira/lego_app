@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../config/loja_config.dart';
+import '../../../data/auth_providers.dart';
 import '../../../data/brickset_settings.dart';
 import '../../../data/providers.dart';
 import '../../../data/repositories/sets_repository.dart';
+import '../../../data/sync_providers.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../services/brickset_service.dart';
 import '../settings/brickset_api_key_dialog.dart';
@@ -39,11 +43,16 @@ class _EditSetScreenStateNew extends ConsumerState<EditSetScreenNew> {
   late final TextEditingController _valorVendaCtrl;
   late final TextEditingController _notasCtrl;
   late final TextEditingController _pecasCtrl;
+  late final TextEditingController _precoVendaCtrl;
+  late final TextEditingController _idadeCtrl;
+  late final TextEditingController _descricaoLojaCtrl;
 
   String? _temaSelecionado;
   DateTime? _dataCompra;
   DateTime? _dataVenda;
   bool _vendido = false;
+  bool _paraVenda = false;
+  String? _estadoLoja;
   bool _aGuardar = false;
   String? _imagemUrl;
   bool _aPesquisarBrickset = false;
@@ -63,6 +72,11 @@ class _EditSetScreenStateNew extends ConsumerState<EditSetScreenNew> {
     _valorVendaCtrl = TextEditingController(text: s?.valorVenda?.toString() ?? '');
     _notasCtrl = TextEditingController(text: s?.notas ?? '');
     _pecasCtrl = TextEditingController(text: s?.pecas?.toString() ?? '');
+    _precoVendaCtrl = TextEditingController(text: s?.precoVenda?.toString() ?? '');
+    _idadeCtrl = TextEditingController(text: s?.idade ?? '');
+    _descricaoLojaCtrl = TextEditingController(text: s?.descricaoLoja ?? '');
+    _paraVenda = s?.paraVenda ?? false;
+    _estadoLoja = s?.estadoLoja;
     _temaSelecionado = s?.tema;
     _dataCompra = s?.dataCompra;
     _dataVenda = s?.dataVenda;
@@ -78,6 +92,7 @@ class _EditSetScreenStateNew extends ConsumerState<EditSetScreenNew> {
       _descricaoCtrl.text = bs.descricaoSugerida;
       if (bs.year != null) _anoCtrl.text = '${bs.year}';
       if (bs.pieces != null) _pecasCtrl.text = '${bs.pieces}';
+      _idadeCtrl.text = bs.idadeSugerida ?? '';
       _imagemUrl = bs.imageUrl ?? bs.thumbnailUrl;
       _temaSelecionado = bs.theme;
       if (bs.precoSugeridoEUR != null) {
@@ -97,6 +112,9 @@ class _EditSetScreenStateNew extends ConsumerState<EditSetScreenNew> {
     _valorVendaCtrl.dispose();
     _notasCtrl.dispose();
     _pecasCtrl.dispose();
+    _precoVendaCtrl.dispose();
+    _idadeCtrl.dispose();
+    _descricaoLojaCtrl.dispose();
     super.dispose();
   }
 
@@ -136,6 +154,9 @@ class _EditSetScreenStateNew extends ConsumerState<EditSetScreenNew> {
           body: Form(
             key: _formKey,
             child: ListView(
+              // Mantém todos os campos montados: o Form só valida os que existem,
+              // e um ListView desmonta os que saem do ecrã.
+              scrollCacheExtent: const ScrollCacheExtent.pixels(5000),
               padding: const EdgeInsets.all(16),
               children: [
                 if (_imagemUrl != null) ...[
@@ -287,6 +308,7 @@ class _EditSetScreenStateNew extends ConsumerState<EditSetScreenNew> {
                   decoration: InputDecoration(labelText: t.setNotasLabel),
                   maxLines: 2,
                 ),
+                if (ref.watch(donoDaLojaProvider)) ..._secaoLoja(),
                 const SizedBox(height: 24),
 
                 FilledButton.icon(
@@ -315,6 +337,144 @@ class _EditSetScreenStateNew extends ConsumerState<EditSetScreenNew> {
         ));
   }
 
+  /// Aceita vírgula ou ponto como separador decimal ("24,90" / "24.90").
+  double? _lerPreco(String? texto) =>
+      double.tryParse((texto ?? '').trim().replaceAll(',', '.'));
+
+  String? _validarPreco(String? texto) {
+    final valor = _lerPreco(texto);
+    return valor == null || !valor.isFinite || valor <= 0
+        ? AppLocalizations.of(context)!.lojaPrecoInvalido
+        : null;
+  }
+
+  /// Secção "Loja Bricks4You" — só para o dono da loja.
+  List<Widget> _secaoLoja() {
+    final t = AppLocalizations.of(context)!;
+    final ligado = _paraVenda && !_vendido;
+    final s = widget.set;
+
+    return [
+      const SizedBox(height: 24),
+      Text(t.lojaSectionTitle, style: Theme.of(context).textTheme.titleMedium),
+      SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        title: Text(t.lojaParaVendaLabel),
+        subtitle: Text(_vendido
+            ? t.lojaVendidoHelper
+            : t.lojaParaVendaHelper(Uri.parse(kLojaUrl).host)),
+        value: ligado,
+        onChanged: _vendido
+            ? null
+            : (v) => setState(() {
+          _paraVenda = v;
+          if (v && _precoVendaCtrl.text.trim().isEmpty) {
+            _precoVendaCtrl.text = _valorSetCtrl.text;
+          }
+        }),
+      ),
+      if (ligado) ...[
+        TextFormField(
+          controller: _precoVendaCtrl,
+          decoration: InputDecoration(labelText: t.lojaPrecoVendaLabel),
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          validator: _validarPreco,
+        ),
+        const SizedBox(height: 12),
+        DropdownButtonFormField<String>(
+          initialValue: kEstadosLoja.contains(_estadoLoja) ? _estadoLoja : kEstadoNovoSelado,
+          decoration: InputDecoration(labelText: t.lojaEstadoLabel),
+          items: [
+            DropdownMenuItem(value: kEstadoNovoSelado, child: Text(t.lojaEstadoNovoSelado)),
+            DropdownMenuItem(value: kEstadoUsadoCompleto, child: Text(t.lojaEstadoUsadoCompleto)),
+            DropdownMenuItem(value: kEstadoUsadoSemCaixa, child: Text(t.lojaEstadoUsadoSemCaixa)),
+          ],
+          onChanged: (v) => setState(() => _estadoLoja = v),
+        ),
+        const SizedBox(height: 12),
+        TextFormField(
+          controller: _idadeCtrl,
+          decoration: InputDecoration(labelText: t.lojaIdadeLabel, hintText: '9+'),
+        ),
+        const SizedBox(height: 12),
+        TextFormField(
+          controller: _descricaoLojaCtrl,
+          decoration: InputDecoration(labelText: t.lojaDescricaoLabel),
+          maxLength: 500,
+          maxLines: 3,
+        ),
+      ],
+      if (s != null && !s.vendido && !_vendido && s.quantidade > 0)
+        OutlinedButton.icon(
+          onPressed: _aGuardar ? null : _venderUmaUnidade,
+          icon: const Icon(Icons.sell_outlined),
+          label: Text(t.lojaVenderUmaButton),
+        ),
+    ];
+  }
+
+  Future<void> _venderUmaUnidade() async {
+    final s = widget.set!;
+    final t = AppLocalizations.of(context)!;
+
+    // A venda parte do que está guardado; alterações por guardar no
+    // formulário perdiam-se ao fechar o ecrã.
+    if (_temAlteracoes) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(t.lojaVenderGuardarPrimeiro)));
+      return;
+    }
+
+    final formKey = GlobalKey<FormState>();
+    var texto = (s.precoVenda ?? s.valorSet).toString();
+    final valor = await showDialog<double>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(t.lojaVenderUmaButton),
+        content: Form(
+          key: formKey,
+          child: TextFormField(
+            initialValue: texto,
+            autofocus: true,
+            decoration: InputDecoration(labelText: t.setValorVendaLabel),
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            validator: _validarPreco,
+            onChanged: (v) => texto = v,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(t.commonCancel),
+          ),
+          FilledButton(
+            onPressed: () {
+              if (formKey.currentState!.validate()) Navigator.pop(context, _lerPreco(texto));
+            },
+            child: Text(t.lojaVenderConfirmar),
+          ),
+        ],
+      ),
+    );
+    if (valor == null || !mounted) return;
+
+    setState(() => _aGuardar = true);
+    try {
+      await ref
+          .read(setsRepositoryProvider)
+          .venderUmaUnidade(s.id!, valorVenda: valor, dataVenda: DateTime.now());
+    } catch (_) {
+      // Ex: a última unidade foi entretanto vendida noutro dispositivo.
+      if (!mounted) return;
+      setState(() => _aGuardar = false);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.lojaVenderErro)));
+      return;
+    }
+    if (!mounted) return;
+    ref.read(syncControllerProvider.notifier).sincronizarLoja();
+    Navigator.of(context).pop();
+  }
+
   Future<void> _confirmarEApagar() async {
     final s = widget.set;
     if (s == null) return;
@@ -341,7 +501,9 @@ class _EditSetScreenStateNew extends ConsumerState<EditSetScreenNew> {
 
     if (confirmado == true && mounted) {
       await ref.read(setsRepositoryProvider).delete(s.id!);
-      if (mounted) Navigator.of(context).pop();
+      if (!mounted) return;
+      ref.read(syncControllerProvider.notifier).sincronizarLoja();
+      Navigator.of(context).pop();
     }
   }
 
@@ -476,7 +638,12 @@ class _EditSetScreenStateNew extends ConsumerState<EditSetScreenNew> {
         _temaSelecionado != s?.tema ||
         _dataCompra != s?.dataCompra ||
         _dataVenda != s?.dataVenda ||
-        _vendido != (s?.vendido ?? false);
+        _vendido != (s?.vendido ?? false) ||
+        _paraVenda != (s?.paraVenda ?? false) ||
+        _precoVendaCtrl.text != (s?.precoVenda?.toString() ?? '') ||
+        _estadoLoja != s?.estadoLoja ||
+        _idadeCtrl.text != (s?.idade ?? '') ||
+        _descricaoLojaCtrl.text != (s?.descricaoLoja ?? '');
   }
 
   Widget _temaField(List<String> temas) {
@@ -598,7 +765,7 @@ class _EditSetScreenStateNew extends ConsumerState<EditSetScreenNew> {
   /// campo financeiro, que ficam sempre por conta do utilizador.
   void _aplicarResultadoBrickset(BricksetSet s) {
     setState(() {
-
+      if (s.idadeSugerida != null) _idadeCtrl.text = s.idadeSugerida!;
 
       if(_aEditar){
         _numeroSetCtrl.text = s.number;
@@ -644,6 +811,12 @@ class _EditSetScreenStateNew extends ConsumerState<EditSetScreenNew> {
       notas: _notasCtrl.text.trim().isEmpty ? null : _notasCtrl.text.trim(),
       imagemUrl: _imagemUrl,
       pecas: int.tryParse(_pecasCtrl.text),
+      paraVenda: _paraVenda && !_vendido,
+      precoVenda: _lerPreco(_precoVendaCtrl.text),
+      estadoLoja: _estadoLoja ?? (_paraVenda ? kEstadoNovoSelado : null),
+      idade: _idadeCtrl.text.trim().isEmpty ? null : _idadeCtrl.text.trim(),
+      descricaoLoja:
+      _descricaoLojaCtrl.text.trim().isEmpty ? null : _descricaoLojaCtrl.text.trim(),
     );
 
     final repo = ref.read(setsRepositoryProvider);
@@ -653,6 +826,8 @@ class _EditSetScreenStateNew extends ConsumerState<EditSetScreenNew> {
       await repo.add(novoSet);
     }
 
-    if (mounted) Navigator.of(context).pop();
+    if (!mounted) return;
+    ref.read(syncControllerProvider.notifier).sincronizarLoja();
+    Navigator.of(context).pop();
   }
 }
